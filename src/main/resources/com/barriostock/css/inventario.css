@@ -1,0 +1,14 @@
+.root { -fx-font-family: "Segoe UI"; -fx-font-size: 14px; -fx-accent: #15685d; }
+.panel { -fx-padding: 28; -fx-background-color: #f5f7fa; }
+.label { -fx-text-fill: #41546a; }
+.marca { -fx-text-fill: #15685d; -fx-font-weight: bold; -fx-font-size: 12px; }
+.titulo { -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #172b40; }
+.text-field, .button { -fx-padding: 9 15; -fx-background-radius: 6; }
+.button { -fx-background-color: #15685d; -fx-text-fill: white; -fx-cursor: hand; }
+.button:hover { -fx-background-color: #104e47; }
+.peligro { -fx-background-color: #a6303b; }
+.peligro:hover { -fx-background-color: #801e28; }
+.table-view { -fx-background-color: white; -fx-border-color: #dbe2ea; }
+.column-header, .column-header-background, .filler { -fx-background-color: #e5edf2; }
+.column-header .label { -fx-alignment: center-left; -fx-padding: 10; }
+.table-cell { -fx-padding: 10; -fx-border-color: transparent; }

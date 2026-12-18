@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.barriostock.controller.InventarioController"
+      stylesheets="@../css/inventario.css" spacing="16" styleClass="panel">
+    <VBox spacing="4">
+        <Label text="BARRIOSTOCK" styleClass="marca"/>
+        <Label text="Inventario" styleClass="titulo"/>
+    </VBox>
+    <HBox spacing="12">
+        <TextField fx:id="buscar" promptText="Buscar por código o entidad relacionada" HBox.hgrow="ALWAYS"/>
+        <Button fx:id="actualizar" text="Actualizar" onAction="#recargar"/>
+        <Button fx:id="eliminar" text="Eliminar" onAction="#confirmar" styleClass="peligro"/>
+    </HBox>
+    <TableView fx:id="tabla" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="codigo" text="Código" prefWidth="155"/>
+            <TableColumn fx:id="tipo" text="Tipo" prefWidth="160"/>
+            <TableColumn fx:id="entidad" text="Entidad relacionada" prefWidth="250"/>
+            <TableColumn fx:id="estado" text="Estado"/>
+        </columns>
+        <placeholder><Label fx:id="vacio"/></placeholder>
+    </TableView>
+    <Label fx:id="mensaje" wrapText="true" minHeight="-Infinity"/>
+</VBox>
