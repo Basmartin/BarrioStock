@@ -1,8 +1,10 @@
 CREATE TABLE proveedor (
     identificador VARCHAR(255) PRIMARY KEY CHECK (CHAR_LENGTH(TRIM(identificador)) > 0),
     nombre VARCHAR(255) NOT NULL CHECK (CHAR_LENGTH(TRIM(nombre)) > 0),
-    telefono VARCHAR(255) NOT NULL CHECK (CHAR_LENGTH(TRIM(telefono)) > 0),
-    correo VARCHAR(255) NOT NULL CHECK (correo LIKE '_%@_%._%')
+    telefono VARCHAR(255) NOT NULL,
+    correo VARCHAR(255) NOT NULL,
+    CONSTRAINT proveedor_telefono_formato CHECK (REGEXP_LIKE(telefono, '^[+]?[0-9]([ -]?[0-9]){5,14}$', 'c')),
+    CONSTRAINT proveedor_correo_formato CHECK (REGEXP_LIKE(correo, '^[A-Za-z0-9_%+-]+([.][A-Za-z0-9_%+-]+)*@[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?([.][A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*[.][A-Za-z]{2,63}$', 'c'))
 );
 
 CREATE TABLE producto (

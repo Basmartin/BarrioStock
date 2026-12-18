@@ -45,65 +45,68 @@ public final class FormularioController {
         }
     }
 
-    public void configurar(ProductoRepository repository, List<Proveedor> proveedores, Producto p) {
+    public void configurar(ProductoRepository repository, List<Proveedor> proveedores, Producto producto) {
         this.repository = repository;
-        original = p;
-        titulo.setText(p == null ? "Nuevo producto" : "Editar producto");
+        original = producto;
+        titulo.setText(producto == null ? "Nuevo producto" : "Editar producto");
         proveedor.getItems().setAll(proveedores);
         nuevoProveedor.setSelected(proveedores.isEmpty());
         nuevoProveedor.setDisable(proveedores.isEmpty());
-        if (p == null) return;
+        if (producto == null) return;
         codigo.setEditable(false);
-        codigo.setText(p.getCodigo());
-        nombre.setText(p.getNombre());
-        precio.setText(p.getPrecioCompra().toPlainString());
-        stock.setText(Integer.toString(p.getStock()));
-        tipo.setValue(p.getTipo());
-        proveedor.setValue(p.getProveedor());
-        if (p instanceof ProductoPerecible a) {
-            fecha.setValue(a.getFechaVencimiento());
-            temperatura.setText(a.getTemperatura().toPlainString());
-        } else if (p instanceof ProductoNoPerecible b) {
-            envase.setText(b.getTipoEnvase());
-            meses.setText(Integer.toString(b.getMesesConservacion()));
+        codigo.setText(producto.getCodigo());
+        nombre.setText(producto.getNombre());
+        precio.setText(producto.getPrecioCompra().toPlainString().replace('.', ','));
+        stock.setText(Integer.toString(producto.getStock()));
+        tipo.setValue(producto.getTipo());
+        proveedor.setValue(producto.getProveedor());
+        if (producto instanceof ProductoPerecible productoPerecible) {
+            fecha.setValue(productoPerecible.getFechaVencimiento());
+            temperatura.setText(productoPerecible.getTemperatura().toPlainString().replace('.', ','));
+        } else if (producto instanceof ProductoNoPerecible productoNoPerecible) {
+            envase.setText(productoNoPerecible.getTipoEnvase());
+            meses.setText(Integer.toString(productoNoPerecible.getMesesConservacion()));
         }
     }
 
-    private BigDecimal decimal(TextField campo, String etiqueta) {
-        String valor = campo.getText().strip().replace(',', '.');
-        if (!valor.matches("-?[0-9]+([.][0-9]+)?"))
-            throw new IllegalArgumentException("Ingresa un número sin separador de miles en " + etiqueta + ".");
-        return new BigDecimal(valor);
+    private BigDecimal leerDecimal(TextField campo, String etiqueta) {
+        String texto = campo.getText().strip();
+        // Validar antes de convertir evita interpretar 1.000 como un peso.
+        if (!texto.matches("-?[0-9]+([.,][0-9]{1,2})?"))
+            throw new IllegalArgumentException("Revisa " + etiqueta
+                    + ". Sin separador de miles y hasta dos decimales (1000 o 1000,50).");
+        return new BigDecimal(texto.replace(',', '.'));
     }
 
-    private int entero(TextField campo, String etiqueta) {
+    private int leerEntero(TextField campo, String etiqueta) {
         try { return Integer.parseInt(campo.getText().strip()); }
         catch (NumberFormatException ex) { throw new IllegalArgumentException("Ingresa un entero válido en " + etiqueta + "."); }
     }
 
-    private Producto leer() {
-        Proveedor v = nuevoProveedor.isSelected()
+    private Producto construirProducto() {
+        Proveedor proveedorElegido = nuevoProveedor.isSelected()
                 ? new Proveedor(identificador.getText(), empresa.getText(), telefono.getText(), correo.getText())
                 : proveedor.getValue();
-        String id = original == null ? codigo.getText().strip() : original.getCodigo();
-        BigDecimal costo = decimal(precio, "precio de compra");
-        int cantidad = entero(stock, "stock");
-        if (perecible.isVisible()) {
+        String codigoProducto = original == null ? codigo.getText().strip() : original.getCodigo();
+        BigDecimal costo = leerDecimal(precio, "precio de compra");
+        int cantidad = leerEntero(stock, "stock");
+        if ("Perecible".equals(tipo.getValue())) {
             try { fecha.commitValue(); }
             catch (DateTimeException ex) { throw new IllegalArgumentException("Usa una fecha válida en formato dd/mm/aaaa."); }
-            return new ProductoPerecible(id, nombre.getText(), costo, cantidad, v, fecha.getValue(), decimal(temperatura, "temperatura"));
+            return new ProductoPerecible(codigoProducto, nombre.getText(), costo, cantidad, proveedorElegido, fecha.getValue(), leerDecimal(temperatura, "temperatura"));
         }
-        return new ProductoNoPerecible(id, nombre.getText(), costo, cantidad, v, envase.getText(), entero(meses, "meses"));
+        return new ProductoNoPerecible(codigoProducto, nombre.getText(), costo, cantidad, proveedorElegido, envase.getText(), leerEntero(meses, "meses"));
     }
 
     @FXML private void guardar() {
-        Producto p;
-        try { p = leer(); }
+        Producto producto;
+        try { producto = construirProducto(); }
         catch (IllegalArgumentException ex) { error.setText(ex.getMessage()); return; }
-        boolean registrar = nuevoProveedor.isSelected();
+        boolean crearProveedor = nuevoProveedor.isSelected();
         Task<Void> tarea = new Task<>() {
             @Override protected Void call() {
-                repository.guardar(p, original != null, registrar);
+                if (original == null) repository.registrar(producto, crearProveedor);
+                else repository.editar(producto, crearProveedor);
                 return null;
             }
         };

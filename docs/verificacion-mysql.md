@@ -1,6 +1,16 @@
 # Informe de verificación de BarrioStock
 
-## Resultado
+## Actualización final
+
+**21 casos superados** al contar por separado las 16 pruebas habituales, las cuatro de MySqlIT y el [ensayo de alta por JavaFX](revision/LEEME.md). La nueva prueba del anexo usó una instancia MySQL vacía en 13307. Se comprobó la compra de $1.200, la venta de $1.620, el proveedor y las 14 unidades mediante la interfaz y una nueva conexión JDBC.
+
+Se ejecutó mvn clean verify con 16 pruebas correctas del modelo, JDBC/H2, mensajes y JavaFX. Se verificó que el formulario rechaza precios ambiguos y conserva el último inventario ante errores simulados de consulta. La prueba de contactos confirma que la base rechaza teléfonos con letras y dominios con puntos consecutivos.
+
+Se ejecutaron los cuatro casos MySqlIT en una instancia independiente con TLS y la cuenta de aplicación, puerto 13308. Se cargaron los ejemplos y se repitieron las comprobaciones tras reiniciar el servidor. Se verificaron el CRUD, los recargos, el cambio de estado, los dos mensajes de duplicidad, la FK de proveedor ausente y las restricciones de teléfono y correo. El conjunto final contiene ocho productos y 168 unidades. La prueba de integración utiliza la propiedad puertoPruebas para comprobar el puerto alternativo. Por defecto comprueba 3307.
+
+La migración de la instancia habitual se validó antes de aplicarla. Conservó tres proveedores y ocho productos con 168 unidades. A continuación se mantiene como referencia la verificación de la versión anterior.
+
+## Resultado anterior
 
 Se abrió la aplicación con iniciar-barriostock.bat tras apagar el servidor con detener-mysql.bat. La instancia recuperó tres proveedores, ocho productos y 168 unidades. El proceso de JavaFX cargó Connector/J sin incluir H2 en su línea de ejecución. El servidor escuchó en 127.0.0.1:3307 y la cuenta de la aplicación fue barriostock@127.0.0.1, con cifrado TLS_AES_128_GCM_SHA256.
 

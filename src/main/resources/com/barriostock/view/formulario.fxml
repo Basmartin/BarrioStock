@@ -12,7 +12,7 @@
             </HBox>
             <HBox spacing="14">
                 <VBox spacing="5" prefWidth="180"><Label text="Tipo"/><ComboBox fx:id="tipo" maxWidth="Infinity"/></VBox>
-                <VBox spacing="5" HBox.hgrow="ALWAYS" prefWidth="150"><Label text="Precio de compra"/><TextField fx:id="precio"/></VBox>
+                <VBox spacing="5" HBox.hgrow="ALWAYS" prefWidth="150"><Label text="Compra (CLP)"/><TextField fx:id="precio" promptText="1000 o 1000,50"/></VBox>
                 <VBox spacing="5" HBox.hgrow="ALWAYS" prefWidth="120"><Label text="Stock"/><TextField fx:id="stock"/></VBox>
             </HBox>
             <HBox fx:id="perecible" spacing="14">
@@ -35,8 +35,8 @@
                     <VBox spacing="5" HBox.hgrow="ALWAYS"><Label text="Nombre del proveedor"/><TextField fx:id="empresa"/></VBox>
                 </HBox>
                 <HBox spacing="14">
-                    <VBox spacing="5" HBox.hgrow="ALWAYS"><Label text="Teléfono"/><TextField fx:id="telefono"/></VBox>
-                    <VBox spacing="5" HBox.hgrow="ALWAYS"><Label text="Correo electrónico"/><TextField fx:id="correo"/></VBox>
+                    <VBox spacing="5" HBox.hgrow="ALWAYS"><Label text="Teléfono"/><TextField fx:id="telefono" promptText="+56 9 0000 0000"/></VBox>
+                    <VBox spacing="5" HBox.hgrow="ALWAYS"><Label text="Correo electrónico"/><TextField fx:id="correo" promptText="ventas@ejemplo.cl"/></VBox>
                 </HBox>
             </VBox>
         </VBox>

@@ -1,6 +1,15 @@
 .tools/
 target/
 .env
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.zip
+*.bak
 .idea/
 *.iml
 *.dpapi

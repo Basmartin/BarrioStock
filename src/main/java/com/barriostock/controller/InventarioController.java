@@ -28,6 +28,7 @@ public final class InventarioController {
     @FXML private Label mensaje, vacio, cantidad, unidades;
     private final ObservableList<Producto> productos = FXCollections.observableArrayList();
     private ProductoRepository repository;
+    private boolean hayConsultaValida;
 
     @FXML private void initialize() {
         codigo.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getCodigo()));
@@ -63,23 +64,24 @@ public final class InventarioController {
         recargar();
     }
 
-    @FXML private void recargar() { recargar("Inventario actualizado"); }
+    @FXML private void recargar() { recargar(null); }
 
-    private void recargar(String resultado) {
+    private void recargar(String operacionConfirmada) {
         ejecutar(repository::listar, datos -> {
             productos.setAll(datos);
+            hayConsultaValida = true;
             cantidad.setText(Integer.toString(datos.size()));
             unidades.setText(Long.toString(datos.stream().mapToLong(Producto::getStock).sum()));
             vacio.setText(datos.isEmpty() ? "Aún no hay productos registrados" : "Sin coincidencias");
-            mensaje.setText(resultado);
-        });
+            mensaje.setText(operacionConfirmada == null ? "Inventario actualizado" : operacionConfirmada);
+        }, operacionConfirmada);
     }
 
     @FXML private void crear() { formulario(null); }
     @FXML private void modificar() { formulario(tabla.getSelectionModel().getSelectedItem()); }
 
     private void formulario(Producto producto) {
-        ejecutar(repository::proveedores, lista -> {
+        ejecutar(repository::listarProveedores, lista -> {
             mensaje.setText("");
             var loader = new FXMLLoader(Main.class.getResource("view/formulario.fxml"));
             Stage ventana = new Stage();
@@ -111,31 +113,35 @@ public final class InventarioController {
     }
 
     @FXML private void cambiarEstado() {
-        var p = tabla.getSelectionModel().getSelectedItem();
-        var dialogo = new ChoiceDialog<>(p.getEstado(), Estado.values());
-        preparar(dialogo, "Cambiar estado de " + p.getCodigo());
+        Producto seleccionado = tabla.getSelectionModel().getSelectedItem();
+        var dialogo = new ChoiceDialog<>(seleccionado.getEstado(), Estado.values());
+        preparar(dialogo, "Cambiar estado de " + seleccionado.getCodigo());
         dialogo.setContentText("Estado");
         ((Button) dialogo.getDialogPane().lookupButton(ButtonType.OK)).setText("Guardar");
         ((Button) dialogo.getDialogPane().lookupButton(ButtonType.CANCEL)).setText("Cancelar");
-        dialogo.showAndWait().ifPresent(valor -> ejecutar(() -> repository.cambiarEstado(p.getCodigo(), valor),
+        dialogo.showAndWait().ifPresent(valor -> ejecutar(() -> repository.cambiarEstado(seleccionado.getCodigo(), valor),
                 ok -> recargar(ok ? "Estado actualizado" : "El producto ya no existe")));
     }
 
     @FXML private void confirmar() {
-        var p = tabla.getSelectionModel().getSelectedItem();
+        Producto seleccionado = tabla.getSelectionModel().getSelectedItem();
         var aceptar = new ButtonType("Eliminar", ButtonBar.ButtonData.OK_DONE);
         var dialogo = new Alert(Alert.AlertType.CONFIRMATION, "Esta acción es permanente.",
                 new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE), aceptar);
-        preparar(dialogo, "¿Eliminar " + p.getNombre() + " (" + p.getCodigo() + ")?");
+        preparar(dialogo, "¿Eliminar " + seleccionado.getNombre() + " (" + seleccionado.getCodigo() + ")?");
         if (dialogo.showAndWait().orElse(null) == aceptar)
-            ejecutar(() -> repository.eliminar(p.getCodigo()),
+            ejecutar(() -> repository.eliminar(seleccionado.getCodigo()),
                     ok -> recargar(ok ? "Producto eliminado" : "El producto ya no existe"));
     }
 
     private <T> void ejecutar(Callable<T> operacion, Consumer<T> alCompletar) {
+        ejecutar(operacion, alCompletar, null);
+    }
+
+    private <T> void ejecutar(Callable<T> operacion, Consumer<T> alCompletar, String operacionConfirmada) {
         actualizar.setDisable(true);
         mensaje.setText("Consultando inventario…");
-        vacio.setText("Cargando…");
+        if (!hayConsultaValida) vacio.setText("Cargando…");
         Task<T> tarea = new Task<>() {
             @Override protected T call() throws Exception { return operacion.call(); }
         };
@@ -144,12 +150,11 @@ public final class InventarioController {
             alCompletar.accept(tarea.getValue());
         });
         tarea.setOnFailed(event -> {
-            productos.clear();
-            cantidad.setText("—");
-            unidades.setText("—");
             actualizar.setDisable(false);
-            vacio.setText("Inventario no disponible");
-            mensaje.setText(tarea.getException().getMessage());
+            if (!hayConsultaValida) vacio.setText("Inventario no disponible");
+            String aviso = hayConsultaValida ? " Se muestran los últimos datos disponibles. Pulsa Actualizar." : "";
+            String confirmado = operacionConfirmada == null ? "" : operacionConfirmada + ". ";
+            mensaje.setText(confirmado + tarea.getException().getMessage() + aviso);
         });
         Thread.startVirtualThread(tarea);
     }

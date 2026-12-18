@@ -44,16 +44,16 @@ class InventarioTest {
         String url = "jdbc:h2:file:" + dir.resolve("prueba").toAbsolutePath() + ";MODE=MySQL";
         var primera = new Conexion(url, "sa", "");
         try (var db = primera.abrir()) { esquema(db); }
-        abrir(primera).guardar(pan("PR-0007"),false,true);
+        abrir(primera).registrar(pan("PR-0007"), true);
         var segunda = abrir(new Conexion(url, "sa", ""));
         assertEquals("PR-0007", segunda.listar().getFirst().getCodigo());
-        assertEquals(prov, segunda.proveedores().getFirst());
+        assertEquals(prov, segunda.listarProveedores().getFirst());
     }
 
     @Test void registroYBusqueda() {
-        repo.guardar(pan("PR-0001"),false,true);
-        repo.guardar(lata("PR-0002"),false,false);
-        assertEquals(1, repo.proveedores().size());
+        repo.registrar(pan("PR-0001"), true);
+        repo.registrar(lata("PR-0002"), false);
+        assertEquals(1, repo.listarProveedores().size());
         var lista = abrir(conexion).listar();
         assertEquals(2, lista.size());
         assertTrue(lista.getFirst().coincide(" pr-0001 "));
@@ -67,9 +67,9 @@ class InventarioTest {
 
     @Test void edicionEstadoYEliminacion() {
         String id = "PR-0001";
-        repo.guardar(pan(id),false,true);
+        repo.registrar(pan(id), true);
         assertTrue(repo.cambiarEstado(id,Estado.RETIRADO));
-        repo.guardar(lata(id),true,false);
+        repo.editar(lata(id), false);
         var p = abrir(conexion).listar().getFirst();
         assertEquals(Estado.RETIRADO,p.getEstado());
         assertEquals(5,p.getStock());
@@ -78,21 +78,40 @@ class InventarioTest {
         assertTrue(repo.eliminar(id));
         assertFalse(repo.eliminar(id));
         assertTrue(repo.listar().isEmpty());
-        assertEquals(1,repo.proveedores().size());
+        assertEquals(1,repo.listarProveedores().size());
     }
 
     @Test void duplicadoRevierteProveedor() {
-        repo.guardar(pan("PR-0001"),false,true);
-        var otro = new Proveedor("P2","Otro","123","a@b.cl");
+        repo.registrar(pan("PR-0001"), true);
+        var otro = new Proveedor("P2","Otro","000123","a@b.cl");
         var duplicado = new ProductoNoPerecible("PR-0001","Otro",BigDecimal.ONE,1,otro,"Caja",3);
-        assertThrows(IllegalStateException.class, () -> repo.guardar(duplicado,false,true));
-        assertThrows(IllegalStateException.class, () -> repo.guardar(lata("PR-0002"),false,true));
-        assertEquals(1,repo.proveedores().size());
+        assertTrue(assertThrows(IllegalStateException.class, () -> repo.registrar(duplicado, true)).getMessage().contains("código del producto"));
+        assertTrue(assertThrows(IllegalStateException.class, () -> repo.registrar(lata("PR-0002"), true)).getMessage().contains("identificador del proveedor"));
+        assertEquals(1,repo.listarProveedores().size());
         assertEquals(1,repo.listar().size());
     }
 
+    @Test void validacionesSqlDeContacto() throws SQLException {
+        try (var sentencia = sesion.prepareStatement("INSERT INTO proveedor VALUES ('X','Ejemplo',?,?)")) {
+            sentencia.setString(1,"abc");
+            sentencia.setString(2,"a@example.org");
+            assertThrows(SQLException.class, sentencia::executeUpdate);
+            sentencia.setString(1,"+56 9 0000-0000");
+            sentencia.setString(2,"a@b..cl");
+            assertThrows(SQLException.class, sentencia::executeUpdate);
+            sentencia.setString(2,"ana.ventas+1@sub.example.org");
+            assertEquals(1,sentencia.executeUpdate());
+        }
+        assertEquals(1,repo.listarProveedores().size());
+    }
+
+    @Test void proveedorAusente() {
+        var fallo = assertThrows(IllegalStateException.class, () -> repo.registrar(pan("PR-0005"),false));
+        assertTrue(fallo.getMessage().contains("proveedor no existe"), fallo.getMessage());
+    }
+
     @Test void restricciones() throws Exception {
-        repo.guardar(pan("PR-0001"),false,true);
+        repo.registrar(pan("PR-0001"), true);
         try (var q = sesion.prepareStatement("UPDATE producto SET stock=-1")) {
             assertThrows(SQLException.class, q::executeUpdate);
         }

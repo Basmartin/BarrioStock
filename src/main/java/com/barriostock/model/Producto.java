@@ -26,7 +26,7 @@ public abstract class Producto implements Vendible {
     }
 
     protected static BigDecimal decimal(BigDecimal valor, String campo) {
-        if (valor == null || valor.stripTrailingZeros().scale() > 2
+        if (valor == null || valor.scale() > 2
                 || (long) valor.precision() - valor.scale() > 17)
             throw new IllegalArgumentException(campo + " admite hasta 17 enteros y 2 decimales.");
         return valor.setScale(2);
@@ -50,6 +50,9 @@ public abstract class Producto implements Vendible {
 
     public boolean coincide(String texto) {
         String criterio = texto.strip().toLowerCase(Locale.ROOT);
-        return (codigo + " " + nombre + " " + proveedor).toLowerCase(Locale.ROOT).contains(criterio);
+        return codigo.toLowerCase(Locale.ROOT).contains(criterio)
+                || nombre.toLowerCase(Locale.ROOT).contains(criterio)
+                || proveedor.nombre().toLowerCase(Locale.ROOT).contains(criterio)
+                || proveedor.identificador().toLowerCase(Locale.ROOT).contains(criterio);
     }
 }

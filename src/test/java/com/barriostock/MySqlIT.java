@@ -39,11 +39,15 @@ class MySqlIT {
             db.setAutoCommit(false);
             try {
                 String proveedor = "INSERT INTO proveedor (identificador,nombre,telefono,correo) VALUES (?,?,?,?)";
-                rechazar(db,3819,proveedor,"","Nombre","123","a@example.org");
-                rechazar(db,3819,proveedor,"DEMO-TEST","","123","a@example.org");
+                rechazar(db,3819,proveedor,"","Nombre","000123","a@example.org");
+                rechazar(db,3819,proveedor,"DEMO-TEST","","000123","a@example.org");
                 rechazar(db,3819,proveedor,"DEMO-TEST","Nombre","","a@example.org");
-                rechazar(db,3819,proveedor,"DEMO-TEST","Nombre","123","correo");
-                rechazar(db,1062,proveedor,"DEMO-A","Nombre","123","a@example.org");
+                rechazar(db,3819,proveedor,"DEMO-TEST","Nombre","000123","correo");
+                rechazar(db,1062,proveedor,"DEMO-A","Nombre","000123","a@example.org");
+                rechazar(db,3819,proveedor,"DEMO-TEST","Nombre","()1-","a@example.org");
+                rechazar(db,3819,proveedor,"DEMO-TEST","Nombre","abc","a@example.org");
+                rechazar(db,3819,proveedor,"DEMO-TEST","Nombre","000000","a@b..cl");
+                rechazar(db,3819,proveedor,"DEMO-TEST","Nombre","000000","a..b@example.org");
                 String sql = "INSERT INTO producto (codigo,nombre,precio_compra,stock,estado,proveedor_id,tipo_envase,meses_conservacion) VALUES (?,?,?,?,?,?,?,?)";
                 Object[] datos = {"PR-9903","Prueba",1000,1,"REGISTRADO","DEMO-A","Caja",12};
                 Object[] invalidos = {"pr-9903","",0,-1,"ERROR","AUSENTE","",0};
@@ -67,7 +71,7 @@ class MySqlIT {
             try (var q = db.prepareStatement("SELECT CURRENT_USER(), @@port"); var r = q.executeQuery()) {
                 assertTrue(r.next());
                 assertEquals("barriostock@127.0.0.1",r.getString(1));
-                assertEquals(3307,r.getInt(2));
+                assertEquals(Integer.getInteger("puertoPruebas",3307).intValue(),r.getInt(2));
             }
             try (var q = db.prepareStatement("SHOW SESSION STATUS LIKE 'Ssl_cipher'"); var r = q.executeQuery()) {
                 assertTrue(r.next());
@@ -96,10 +100,10 @@ class MySqlIT {
         var actuales = repo.listar();
         for (Producto p : ejemplos) {
             if (actuales.stream().anyMatch(a -> a.getCodigo().equals(p.getCodigo()))) continue;
-            repo.guardar(p,false,!repo.proveedores().contains(p.getProveedor()));
+            repo.registrar(p, !repo.listarProveedores().contains(p.getProveedor()));
             if (List.of("PR-0101","PR-0102","PR-0105","PR-0106").contains(p.getCodigo())) assertTrue(repo.cambiarEstado(p.getCodigo(),Estado.ACTIVO));
         }
-        assertTrue(repo.proveedores().containsAll(List.of(NORTE,SUR,VALLE)));
+        assertTrue(repo.listarProveedores().containsAll(List.of(NORTE,SUR,VALLE)));
     }
 
     private Scene escena() { return ventana.getScene(); }
@@ -118,19 +122,25 @@ class MySqlIT {
     @Test void flujo() throws Exception {
         var antes = repo.listar();
         int unidades = antes.stream().mapToInt(Producto::getStock).sum();
-        assertTrue(repo.proveedores().contains(SUR), "Carga los ejemplos antes de probar.");
+        assertTrue(repo.listarProveedores().contains(SUR), "Carga los ejemplos antes de probar.");
         assertTrue(antes.stream().noneMatch(p -> p.getCodigo().equals("PR-9901") || p.getCodigo().equals("PR-9902")),
                 "Los códigos de prueba ya están ocupados. No se modificaron.");
         var a = fresco("PR-9901","Muestra fría",1000,4,SUR,3);
         var b = seco("PR-9902","Muestra seca",1000,5,SUR,"Lata");
-        repo.guardar(a,false,false);
+        repo.registrar(a, false);
         try {
-            repo.guardar(b,false,false);
+            repo.registrar(b, false);
             try {
                 var repetido = fresco("PR-9901","Duplicado",500,2,
-                        new Proveedor("DEMO-ROLLBACK","Prueba","0000","prueba@example.org"),4);
-                assertThrows(IllegalStateException.class, () -> repo.guardar(repetido,false,true));
-                assertFalse(repo.proveedores().contains(repetido.getProveedor()));
+                        new Proveedor("DEMO-ROLLBACK","Prueba","000000","prueba@example.org"),4);
+                var duplicado = assertThrows(IllegalStateException.class, () -> repo.registrar(repetido, true));
+                assertTrue(duplicado.getMessage().contains("código del producto"));
+                var proveedorRepetido = assertThrows(IllegalStateException.class, () -> repo.registrar(b, true));
+                assertTrue(proveedorRepetido.getMessage().contains("identificador del proveedor"));
+                var sinProveedor = assertThrows(IllegalStateException.class, () ->
+                        repo.registrar(seco("PR-9903","Prueba",1000,1,repetido.getProveedor(),"Bolsa"), false));
+                assertTrue(sinProveedor.getMessage().contains("proveedor no existe"), sinProveedor.getMessage());
+                assertFalse(repo.listarProveedores().contains(repetido.getProveedor()));
                 abrir(antes.size()+2);
                 fx(() -> {
                     assertEquals(String.valueOf(unidades+9),etiqueta("unidades").getText());
