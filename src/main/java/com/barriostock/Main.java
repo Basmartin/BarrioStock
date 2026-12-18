@@ -14,10 +14,10 @@ public class Main extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         var loader = new FXMLLoader(Main.class.getResource("view/inventario.fxml"));
-        var scene = new Scene(loader.load(), 920, 560);
+        var scene = new Scene(loader.load(), 1120, 690);
         stage.setTitle("BarrioStock · Inventario");
-        stage.setMinWidth(710);
-        stage.setMinHeight(400);
+        stage.setMinWidth(900);
+        stage.setMinHeight(530);
         stage.setScene(scene);
         InventarioController controller = loader.getController();
         controller.conectar(new ProductoRepository(new JdbcProductoDao(Conexion.desdeEntorno())));
@@ -25,6 +25,8 @@ public class Main extends Application {
     }
 
     public static void main(String[] args) {
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag("es-CL"));
         launch(args);
     }
 }
+

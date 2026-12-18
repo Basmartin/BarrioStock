@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.barriostock.controller.FormularioController"
+      stylesheets="@../css/inventario.css" styleClass="formulario" spacing="14" prefWidth="620">
+    <Label fx:id="titulo" styleClass="titulo"/>
+    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+        <VBox fx:id="campos" spacing="13" styleClass="campos">
+            <HBox spacing="14">
+                <VBox spacing="5" prefWidth="180"><Label text="Código"/><TextField fx:id="codigo" promptText="PR-0001"/></VBox>
+                <VBox spacing="5" HBox.hgrow="ALWAYS"><Label text="Nombre del producto"/><TextField fx:id="nombre"/></VBox>
+            </HBox>
+            <HBox spacing="14">
+                <VBox spacing="5" prefWidth="180"><Label text="Tipo"/><ComboBox fx:id="tipo" maxWidth="Infinity"/></VBox>
+                <VBox spacing="5" HBox.hgrow="ALWAYS" prefWidth="150"><Label text="Precio de compra"/><TextField fx:id="precio"/></VBox>
+                <VBox spacing="5" HBox.hgrow="ALWAYS" prefWidth="120"><Label text="Stock"/><TextField fx:id="stock"/></VBox>
+            </HBox>
+            <HBox fx:id="perecible" spacing="14">
+                <VBox spacing="5" HBox.hgrow="ALWAYS"><Label text="Fecha de vencimiento"/><DatePicker fx:id="fecha" promptText="dd/mm/aaaa" maxWidth="Infinity"/></VBox>
+                <VBox spacing="5" HBox.hgrow="ALWAYS"><Label text="Temperatura (°C)"/><TextField fx:id="temperatura"/></VBox>
+            </HBox>
+            <HBox fx:id="noPerecible" spacing="14">
+                <VBox spacing="5" HBox.hgrow="ALWAYS"><Label text="Tipo de envase"/><TextField fx:id="envase"/></VBox>
+                <VBox spacing="5" HBox.hgrow="ALWAYS"><Label text="Meses de conservación"/><TextField fx:id="meses"/></VBox>
+            </HBox>
+            <Separator/>
+            <HBox alignment="CENTER_LEFT">
+                <Label text="Proveedor" styleClass="subtitulo"/><Region HBox.hgrow="ALWAYS"/>
+                <CheckBox fx:id="nuevoProveedor" text="Registrar proveedor"/>
+            </HBox>
+            <ComboBox fx:id="proveedor" promptText="Selecciona un proveedor" maxWidth="Infinity"/>
+            <VBox fx:id="datosProveedor" spacing="12">
+                <HBox spacing="14">
+                    <VBox spacing="5" HBox.hgrow="ALWAYS"><Label text="Identificador"/><TextField fx:id="identificador"/></VBox>
+                    <VBox spacing="5" HBox.hgrow="ALWAYS"><Label text="Nombre del proveedor"/><TextField fx:id="empresa"/></VBox>
+                </HBox>
+                <HBox spacing="14">
+                    <VBox spacing="5" HBox.hgrow="ALWAYS"><Label text="Teléfono"/><TextField fx:id="telefono"/></VBox>
+                    <VBox spacing="5" HBox.hgrow="ALWAYS"><Label text="Correo electrónico"/><TextField fx:id="correo"/></VBox>
+                </HBox>
+            </VBox>
+        </VBox>
+    </ScrollPane>
+    <Label fx:id="error" wrapText="true" styleClass="error" minHeight="-Infinity"/>
+    <HBox alignment="CENTER_RIGHT" spacing="12">
+        <Button fx:id="cancelar" text="Cancelar" onAction="#cerrar" cancelButton="true" styleClass="secundario"/>
+        <Button fx:id="guardar" text="Guardar producto" onAction="#guardar" defaultButton="true"/>
+    </HBox>
+</VBox>

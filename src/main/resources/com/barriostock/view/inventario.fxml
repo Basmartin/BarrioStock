@@ -2,24 +2,46 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.barriostock.controller.InventarioController"
-      stylesheets="@../css/inventario.css" spacing="16" styleClass="panel">
-    <VBox spacing="4">
-        <Label text="BARRIOSTOCK" styleClass="marca"/>
-        <Label text="Inventario" styleClass="titulo"/>
-    </VBox>
-    <HBox spacing="12">
-        <TextField fx:id="buscar" promptText="Buscar por código o entidad relacionada" HBox.hgrow="ALWAYS"/>
-        <Button fx:id="actualizar" text="Actualizar" onAction="#recargar"/>
-        <Button fx:id="eliminar" text="Eliminar" onAction="#confirmar" styleClass="peligro"/>
+      stylesheets="@../css/inventario.css" styleClass="panel">
+    <HBox alignment="CENTER_LEFT" spacing="12" styleClass="barra">
+        <Label text="BS" styleClass="logo"/>
+        <Label text="BarrioStock" styleClass="marca"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="actualizar" text="Actualizar" onAction="#recargar" styleClass="secundario"/>
     </HBox>
-    <TableView fx:id="tabla" VBox.vgrow="ALWAYS">
-        <columns>
-            <TableColumn fx:id="codigo" text="Código" prefWidth="155"/>
-            <TableColumn fx:id="tipo" text="Tipo" prefWidth="160"/>
-            <TableColumn fx:id="entidad" text="Entidad relacionada" prefWidth="250"/>
-            <TableColumn fx:id="estado" text="Estado"/>
-        </columns>
-        <placeholder><Label fx:id="vacio"/></placeholder>
-    </TableView>
-    <Label fx:id="mensaje" wrapText="true" minHeight="-Infinity"/>
+    <VBox spacing="18" styleClass="contenido" VBox.vgrow="ALWAYS">
+        <HBox alignment="CENTER_LEFT">
+            <Label text="Inventario" styleClass="titulo"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="nuevo" text="＋  Nuevo producto" onAction="#crear"/>
+        </HBox>
+        <HBox spacing="16">
+            <VBox styleClass="tarjeta" HBox.hgrow="ALWAYS" prefWidth="1">
+                <Label text="Productos registrados"/><Label fx:id="cantidad" text="—" styleClass="valor"/>
+            </VBox>
+            <VBox styleClass="tarjeta" HBox.hgrow="ALWAYS" prefWidth="1">
+                <Label text="Unidades en stock"/><Label fx:id="unidades" text="—" styleClass="valor"/>
+            </VBox>
+        </HBox>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <Label text="Buscar" styleClass="etiqueta"/>
+            <TextField fx:id="buscar" promptText="Código, nombre o proveedor" HBox.hgrow="ALWAYS"/>
+            <Button fx:id="editar" text="Editar" onAction="#modificar" styleClass="secundario"/>
+            <Button fx:id="cambiar" text="Cambiar estado" onAction="#cambiarEstado" styleClass="secundario"/>
+            <Button fx:id="eliminar" text="Eliminar" onAction="#confirmar" styleClass="peligro"/>
+        </HBox>
+        <TableView fx:id="tabla" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="codigo" text="Código" prefWidth="105"/>
+                <TableColumn fx:id="nombre" text="Nombre" prefWidth="195"/>
+                <TableColumn fx:id="tipo" text="Tipo" prefWidth="145"/>
+                <TableColumn fx:id="proveedor" text="Proveedor" prefWidth="170"/>
+                <TableColumn fx:id="stock" text="Stock" prefWidth="85"/>
+                <TableColumn fx:id="precio" text="Precio de venta" prefWidth="155"/>
+                <TableColumn fx:id="estado" text="Estado" prefWidth="145"/>
+            </columns>
+            <placeholder><Label fx:id="vacio"/></placeholder>
+        </TableView>
+        <Label fx:id="mensaje" wrapText="true" minHeight="-Infinity"/>
+    </VBox>
 </VBox>
