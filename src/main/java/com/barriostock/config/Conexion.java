@@ -16,16 +16,17 @@ public final class Conexion {
     }
 
     public static Conexion desdeEntorno() {
-        return new Conexion(System.getenv().getOrDefault("BARRIO_DB_URL",
-                "jdbc:mysql://localhost:3306/barriostock_db?connectTimeout=4000&socketTimeout=8000"),
+        String url = System.getenv().getOrDefault("BARRIO_DB_URL",
+                "jdbc:mysql://localhost:3306/barriostock_db?connectTimeout=4000&socketTimeout=8000");
+        return new Conexion(url.startsWith("jdbc:mysql://") ? url : null,
                 System.getenv("BARRIO_DB_USER"), System.getenv("BARRIO_DB_PASSWORD"));
     }
 
     public Connection abrir() throws SQLException {
+        if (url == null) throw new IllegalStateException("BARRIO_DB_URL debe comenzar con jdbc:mysql://");
         if (usuario == null || usuario.isBlank() || clave == null) {
             throw new IllegalStateException("Configura BARRIO_DB_USER y BARRIO_DB_PASSWORD y vuelve a abrir la aplicación.");
         }
         return DriverManager.getConnection(url, usuario, clave);
     }
 }
-
