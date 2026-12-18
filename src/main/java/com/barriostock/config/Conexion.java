@@ -17,7 +17,7 @@ public final class Conexion {
 
     public static Conexion desdeEntorno() {
         return new Conexion(System.getenv().getOrDefault("BARRIO_DB_URL",
-                "jdbc:mysql://localhost:3306/barriostock?connectTimeout=4000&socketTimeout=8000"),
+                "jdbc:mysql://localhost:3306/barriostock_db?connectTimeout=4000&socketTimeout=8000"),
                 System.getenv("BARRIO_DB_USER"), System.getenv("BARRIO_DB_PASSWORD"));
     }
 
@@ -28,3 +28,4 @@ public final class Conexion {
         return DriverManager.getConnection(url, usuario, clave);
     }
 }
+

@@ -1,6 +1,6 @@
 package com.barriostock.controller;
 
-import com.barriostock.model.ResumenProducto;
+import com.barriostock.model.Producto;
 import com.barriostock.repository.ProductoRepository;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
@@ -16,19 +16,19 @@ import java.util.function.Consumer;
 
 public final class InventarioController {
     @FXML private TextField buscar;
-    @FXML private TableView<ResumenProducto> tabla;
-    @FXML private TableColumn<ResumenProducto, String> codigo, tipo, entidad, estado;
+    @FXML private TableView<Producto> tabla;
+    @FXML private TableColumn<Producto, String> codigo, tipo, entidad, estado;
     @FXML private Button actualizar, eliminar;
     @FXML private Label mensaje, vacio;
-    private final ObservableList<ResumenProducto> productos = FXCollections.observableArrayList();
+    private final ObservableList<Producto> productos = FXCollections.observableArrayList();
     private ProductoRepository repository;
 
     @FXML
     private void initialize() {
-        codigo.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().codigo()));
-        tipo.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().tipo()));
-        entidad.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().entidad()));
-        estado.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().estado()));
+        codigo.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getCodigo()));
+        tipo.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getTipo()));
+        entidad.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getProveedor().nombre()));
+        estado.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getEstado().name()));
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         var filtrados = new FilteredList<>(productos);
         var ordenados = new SortedList<>(filtrados);
@@ -70,9 +70,9 @@ public final class InventarioController {
         dialogo.initOwner(tabla.getScene().getWindow());
         dialogo.getDialogPane().getStylesheets().addAll(tabla.getScene().getRoot().getStylesheets());
         dialogo.setTitle("BarrioStock");
-        dialogo.setHeaderText("¿Eliminar el producto " + seleccionado.codigo() + "?");
+        dialogo.setHeaderText("¿Eliminar el producto " + seleccionado.getCodigo() + "?");
         if (dialogo.showAndWait().orElse(null) == aceptar) {
-            ejecutar(() -> repository.eliminar(seleccionado.codigo()),
+            ejecutar(() -> repository.eliminar(seleccionado.getCodigo()),
                     borrado -> recargar(borrado ? "Producto eliminado" : "El producto ya no existe"));
         }
     }
@@ -97,3 +97,4 @@ public final class InventarioController {
         Thread.startVirtualThread(tarea);
     }
 }
+

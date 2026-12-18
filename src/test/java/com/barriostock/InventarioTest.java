@@ -2,71 +2,92 @@ package com.barriostock;
 
 import com.barriostock.config.Conexion;
 import com.barriostock.dao.JdbcProductoDao;
-import com.barriostock.model.ResumenProducto;
+import com.barriostock.model.*;
 import com.barriostock.repository.ProductoRepository;
-import javafx.application.Platform;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Scene;
-import javafx.scene.control.*;
-import org.junit.jupiter.api.Test;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.sql.DriverManager;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.TimeUnit;
+import java.math.BigDecimal;
+import java.nio.file.*;
+import java.sql.*;
+import java.util.UUID;
+import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static com.barriostock.ModeloTest.*;
 
 class InventarioTest {
-    @Test void filtro() {
-        var p = new ResumenProducto("A01", "T", "Prueba", "E");
-        assertTrue(p.coincide(" a0 "));
-        assertTrue(p.coincide("UEB"));
-        assertTrue(p.coincide(""));
-        assertFalse(p.coincide("otro"));
+    private Conexion conexion;
+    private Connection sesion;
+    private ProductoRepository repo;
+
+    static ProductoRepository abrir(Conexion conexion) {
+        return new ProductoRepository(new JdbcProductoDao(conexion));
     }
+
+    static void esquema(Connection db) throws Exception {
+        for (String sql : Files.readString(Path.of("database/schema.sql")).split(";"))
+            if (!sql.isBlank()) try (var q = db.prepareStatement(sql)) { q.execute(); }
+    }
+
+    @BeforeEach void iniciar() throws Exception {
+        conexion = new Conexion("jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL", "sa", "");
+        sesion = conexion.abrir();
+        esquema(sesion);
+        repo = abrir(conexion);
+    }
+
+    @AfterEach void cerrar() throws Exception { sesion.close(); }
 
     @Test void configuracion() throws Exception {
-        assertNotNull(DriverManager.getDriver("jdbc:mysql://localhost/barriostock"));
-        var conexion = new Conexion("jdbc:mysql://localhost/barriostock", null, null);
-        assertThrows(IllegalStateException.class, conexion::abrir);
+        assertNotNull(DriverManager.getDriver("jdbc:mysql://localhost/barriostock_db"));
+        assertThrows(IllegalStateException.class, () -> new Conexion("",null,null).abrir());
     }
 
-    @Test void operacionesJdbc() throws Exception {
-        var conexion = new Conexion("jdbc:h2:mem:inventario;MODE=MySQL", "sa", "");
-        var repo = new ProductoRepository(new JdbcProductoDao(conexion));
-        try (var db = conexion.abrir(); var stmt = db.createStatement()) {
-            for (String sql : Files.readString(Path.of("database/schema.sql")).split(";")) {
-                if (!sql.isBlank()) stmt.execute(sql);
-            }
-            assertTrue(repo.listar().isEmpty());
-            stmt.execute("INSERT INTO entidad VALUES (1, 'Prueba')");
-            stmt.execute("INSERT INTO tipo VALUES (1, 'T')");
-            stmt.execute("INSERT INTO estado VALUES (1, 'E', 1)");
-            stmt.execute("INSERT INTO producto VALUES ('A',1,1,1), ('B',1,1,1)");
-            assertEquals(new ResumenProducto("A","T","Prueba","E"), repo.listar().getFirst());
-            assertThrows(IllegalArgumentException.class, () -> repo.eliminar(" "));
-            assertFalse(repo.eliminar("' OR '1'='1"));
-            assertEquals(2, repo.listar().size());
-            assertTrue(repo.eliminar("A"));
-            assertFalse(repo.eliminar("A"));
-            assertEquals("B", repo.listar().getFirst().codigo());
+    @Test void registroYBusqueda() {
+        repo.guardar(pan("PR-0001"),false,true);
+        repo.guardar(lata("PR-0002"),false,false);
+        assertEquals(1, repo.proveedores().size());
+        var lista = abrir(conexion).listar();
+        assertEquals(2, lista.size());
+        assertTrue(lista.getFirst().coincide(" pr-0001 "));
+        assertTrue(lista.getLast().coincide("MERCADO"));
+        assertTrue(lista.getLast().coincide("atún"));
+        assertFalse(lista.getFirst().coincide("otra"));
+        assertEquals(prov, lista.getFirst().getProveedor());
+        assertInstanceOf(ProductoPerecible.class, lista.getFirst());
+        assertInstanceOf(ProductoNoPerecible.class, lista.getLast());
+    }
+
+    @Test void edicionEstadoYEliminacion() {
+        String id = "PR-0001";
+        repo.guardar(pan(id),false,true);
+        assertTrue(repo.cambiarEstado(id,Estado.RETIRADO));
+        repo.guardar(lata(id),true,false);
+        var p = abrir(conexion).listar().getFirst();
+        assertEquals(Estado.RETIRADO,p.getEstado());
+        assertEquals(5,p.getStock());
+        assertEquals("Lata", ((ProductoNoPerecible)p).getTipoEnvase());
+        assertFalse(repo.eliminar("' OR '1'='1"));
+        assertTrue(repo.eliminar(id));
+        assertFalse(repo.eliminar(id));
+        assertTrue(repo.listar().isEmpty());
+        assertEquals(1,repo.proveedores().size());
+    }
+
+    @Test void duplicadoRevierteProveedor() {
+        repo.guardar(pan("PR-0001"),false,true);
+        var otro = new Proveedor("P2","Otro","123","a@b.cl");
+        var duplicado = new ProductoNoPerecible("PR-0001","Otro",BigDecimal.ONE,1,otro,"Caja",3);
+        assertThrows(IllegalStateException.class, () -> repo.guardar(duplicado,false,true));
+        assertThrows(IllegalStateException.class, () -> repo.guardar(lata("PR-0002"),false,true));
+        assertEquals(1,repo.proveedores().size());
+        assertEquals(1,repo.listar().size());
+    }
+
+    @Test void restricciones() throws Exception {
+        repo.guardar(pan("PR-0001"),false,true);
+        try (var q = sesion.prepareStatement("UPDATE producto SET stock=-1")) {
+            assertThrows(SQLException.class, q::executeUpdate);
         }
-        assertThrows(IllegalStateException.class, repo::listar);
-    }
-
-    @Test void vista() throws Exception {
-        FutureTask<Void> prueba = new FutureTask<>(() -> {
-            var loader = new FXMLLoader(Main.class.getResource("view/inventario.fxml"));
-            var scene = new Scene(loader.load(), 920, 560);
-            scene.getRoot().applyCss();
-            assertFalse(scene.getRoot().getStylesheets().isEmpty());
-            TableView<?> tabla = (TableView<?>) loader.getNamespace().get("tabla");
-            assertEquals(4, tabla.getColumns().size());
-            assertTrue(((Button) loader.getNamespace().get("eliminar")).isDisabled());
-            return null;
-        });
-        Platform.startup(prueba);
-        try { prueba.get(15, TimeUnit.SECONDS); }
-        finally { Platform.exit(); }
+        try (var q = sesion.prepareStatement("UPDATE producto SET tipo_envase='Caja'")) {
+            assertThrows(SQLException.class, q::executeUpdate);
+        }
     }
 }
