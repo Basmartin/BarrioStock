@@ -3,3 +3,10 @@ target/
 .env
 .idea/
 *.iml
+*.dpapi
+*.log
+*.err
+*.pid
+*.pem
+*.ibd
+*.mv.db
