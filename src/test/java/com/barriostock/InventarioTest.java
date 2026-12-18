@@ -40,6 +40,16 @@ class InventarioTest {
         assertThrows(IllegalStateException.class, () -> new Conexion("",null,null).abrir());
     }
 
+    @Test void persistenciaTrasCerrarTodasLasConexiones(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        String url = "jdbc:h2:file:" + dir.resolve("prueba").toAbsolutePath() + ";MODE=MySQL";
+        var primera = new Conexion(url, "sa", "");
+        try (var db = primera.abrir()) { esquema(db); }
+        abrir(primera).guardar(pan("PR-0007"),false,true);
+        var segunda = abrir(new Conexion(url, "sa", ""));
+        assertEquals("PR-0007", segunda.listar().getFirst().getCodigo());
+        assertEquals(prov, segunda.proveedores().getFirst());
+    }
+
     @Test void registroYBusqueda() {
         repo.guardar(pan("PR-0001"),false,true);
         repo.guardar(lata("PR-0002"),false,false);
