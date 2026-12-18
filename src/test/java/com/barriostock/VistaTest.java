@@ -14,13 +14,13 @@ import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class VistaTest {
-    private static void fx(Runnable trabajo) throws Exception {
+    static void fx(Runnable trabajo) throws Exception {
         var tarea = new FutureTask<Void>(trabajo, null);
         Platform.runLater(tarea);
         tarea.get(10, TimeUnit.SECONDS);
     }
 
-    private void esperar(BooleanSupplier condicion) throws Exception {
+    static void esperar(BooleanSupplier condicion) throws Exception {
         for (int i = 0; i < 100; i++) {
             var tarea = new FutureTask<Boolean>(condicion::getAsBoolean);
             Platform.runLater(tarea);
@@ -33,7 +33,7 @@ class VistaTest {
     @BeforeAll static void inicio() { Platform.startup(() -> Platform.setImplicitExit(false)); }
     @AfterAll static void fin() { Platform.exit(); }
 
-    private void responder(Button accion, String texto) throws Exception {
+    static void responder(Button accion, String texto) throws Exception {
         Platform.runLater(accion::fire);
         esperar(() -> javafx.stage.Window.getWindows().stream()
                 .anyMatch(w -> w.getScene().getRoot() instanceof DialogPane));
@@ -58,7 +58,7 @@ class VistaTest {
         return stage;
     }
 
-    private static void captura(Scene scene, String nombre) {
+    static void captura(Scene scene, String nombre) {
         if (!Boolean.getBoolean("capturas")) return;
         var img = scene.snapshot(null);
         var out = new java.awt.image.BufferedImage((int)img.getWidth(),(int)img.getHeight(),2);
