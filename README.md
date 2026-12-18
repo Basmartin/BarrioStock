@@ -2,39 +2,47 @@
 
 Aplicación JavaFX de inventario para PYMES de barrio. Simulacro de Programación Orientada a Objetos de Duoc UC. La aplicación utiliza MySQL por JDBC. H2 tiene alcance de prueba en Maven.
 
-## Inicio en PowerShell
+## Ejecución en este computador
 
-Desde la raíz de BarrioStock, con JDK 21 y JAVA_HOME apuntando al JDK, ejecuta lo siguiente para verificar el proyecto.
+1. Abre [iniciar-barriostock.bat](iniciar-barriostock.bat) con doble clic. Espera a que se abra JavaFX. El archivo inicia MySQL si hace falta, comprueba la cuenta y ejecuta Maven con la configuración local.
+2. Cierra la ventana de BarrioStock al terminar. La base sigue disponible para volver a abrir el programa.
+3. Abre [detener-mysql.bat](detener-mysql.bat) para solicitar un apagado ordenado. Espera el mensaje de confirmación.
+
+No se necesita un servicio de Windows. Los BAT aíslan la ruta de módulos y la política de ejecución en su proceso. Se pueden usar directamente los scripts iniciar-mysql.ps1, iniciar-barriostock.ps1 y detener-mysql.ps1 de la carpeta scripts.
+
+## Instalación en una copia nueva
+
+Requiere Windows x64, PowerShell, curl.exe, JDK 21 con JAVA_HOME y acceso a Internet para las descargas iniciales. Desde la raíz del proyecto ejecuta estos comandos una sola vez en una copia sin instancia. Omite el segundo comando si prefieres una base vacía.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\instalar-mysql.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\probar-mysql.ps1 -Caso ejemplos
+```
+
+El instalador usa el [ZIP oficial de MySQL Community Server 8.4 LTS](https://dev.mysql.com/downloads/mysql/8.4.html?os=3), paquete Windows 8.4.13.1. Comprueba el SHA-256 fijado en el script y la firma de Oracle de mysqld.exe. Inicializa .tools/instancia, ejecuta [crear.sql](database/crear.sql) y [schema.sql](database/schema.sql), configura la cuenta de aplicación y comprueba las tablas. Si ya existe la instancia, se detiene sin sobrescribirla. Los datos de demostración se insertan mediante Java y JDBC. El cargador omite productos con códigos existentes.
+
+### Configuración local y credenciales
+
+- El servidor escucha únicamente en 127.0.0.1, puerto 3307. El protocolo X está desactivado y se exige TLS. El certificado es autofirmado. La conexión usa sslMode=REQUIRED, que cifra el transporte sin verificar la identidad mediante una autoridad externa.
+- El lanzador define BARRIO_DB_URL, BARRIO_DB_USER y BARRIO_DB_PASSWORD para el proceso. Evita ejecutar mvn javafx:run por separado sin configurar las variables. La URL por defecto del proyecto sin lanzador conserva el puerto 3306 para instalaciones externas.
+- barriostock@127.0.0.1 puede consultar y registrar proveedores, consultar, insertar y eliminar productos y actualizar sus atributos excepto el código. La cuenta root se reserva para administración. Se generan claves aleatorias, guardadas con DPAPI para la cuenta local. No se pasan como argumentos al cliente de MySQL. El directorio privado tiene permisos restringidos al usuario.
+- La distribución, datos, registros, certificados, dependencias y claves quedan en .tools, fuera de Git. No compartas esa carpeta. La configuración contiene rutas absolutas y las claves dependen del perfil de Windows. Antes de trasladar una base con datos propios, conserva una copia lógica de la base. Clonar Git no traslada los datos.
+- Si falla el arranque, verifica que 3307 esté libre y revisa localmente .tools/instancia/mysql.err. No publiques el archivo, pues el registro de inicialización contiene la contraseña temporal ya reemplazada. Ante una instalación parcial, conserva el directorio para diagnóstico.
+
+## Pruebas
 
 ```powershell
 .\entorno.ps1
-mvn -v
-mvn clean verify
+mvn verify
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\probar-mysql.ps1
 ```
 
-El script habilita Maven 3.9.11 durante la sesión. Descarga la distribución oficial si falta y comprueba SHA-256. La caché se guarda en .tools/repository mediante .mvn/maven.config. La primera descarga requiere acceso a Maven Central. Las pruebas JavaFX abren ventanas brevemente y necesitan un escritorio gráfico.
+El script entorno.ps1 habilita Maven 3.9.11 para la sesión y comprueba el SHA-256 al descargarlo. La caché se encuentra en .tools/repository. Las pruebas necesitan un escritorio gráfico.
 
-## Preparar MySQL
-
-Para una instalación nueva usa MySQL 8 con soporte de restricciones CHECK. Desde la raíz, abre el cliente de línea de comandos de MySQL con una cuenta autorizada a crear la base. La opción -p solicita la clave de forma interactiva.
-
-```powershell
-mysql -u USUARIO_ADMINISTRADOR -p
-```
-
-En el cliente ejecuta `SOURCE database/crear.sql`. Este archivo crea barriostock_db, la selecciona y carga [schema.sql](database/schema.sql). Para Workbench, ejecuta las primeras dos sentencias de crear.sql y luego schema.sql en el esquema seleccionado. El script está pensado para una base nueva. No elimina tablas ni migra la versión provisional. Si ya existen tablas, revisa su estructura antes de importar.
-
-Para el uso diario basta con SELECT e INSERT en proveedor y SELECT, INSERT, UPDATE y DELETE en producto. La aplicación nunca requiere que la contraseña se escriba en el código. En la terminal donde habilitaste Maven usa una cuenta MySQL de práctica.
-
-```powershell
-$env:BARRIO_DB_URL = 'jdbc:mysql://localhost:3306/barriostock_db?connectTimeout=4000&socketTimeout=8000'
-$credencial = Get-Credential -Message 'Cuenta MySQL de BarrioStock'
-$env:BARRIO_DB_USER = $credencial.UserName
-$env:BARRIO_DB_PASSWORD = $credencial.GetNetworkCredential().Password
-try { mvn javafx:run } finally { Remove-Item Env:BARRIO_DB_PASSWORD }
-```
-
-La URL mostrada es la predeterminada. Las variables se leen al iniciar. Si faltan credenciales o conexión, la ventana informa el problema. Nunca se cambia automáticamente a H2. Usa solo datos ficticios.
+- Maven verify ejecuta las nueve pruebas habituales de modelo, configuración, H2 y JavaFX. H2 tiene alcance test.
+- probar-mysql.ps1 ejecuta tres pruebas adicionales de MySqlIT con MySQL real. Úsalo sobre la demostración inicial, sin ediciones simultáneas. La prueba de reapertura espera ocho productos y 168 unidades. Con otros datos puede fallar esa comprobación. No restablece ni vacía la base.
+- Para ejecutar un solo caso usa -Caso flujo, -Caso restricciones o -Caso reapertura. El flujo reserva PR-9901 y PR-9902 si están libres y elimina únicamente sus propias muestras. Las comprobaciones de restricciones usan rollback. Las capturas de reapertura se guardan en target. El caso ejemplos se ejecuta por separado.
+- [Informe y capturas reales](docs/verificacion-mysql.md).
 
 ## Operaciones
 
@@ -63,6 +71,6 @@ Los importes usan BigDecimal con dos decimales y redondeo HALF_UP al calcular la
 - **Persistencia**. Se sustituyó el esquema provisional por proveedor y producto, con clave foránea, controles de consistencia y alta transaccional. El antiguo esquema queda disponible en el commit inicial.
 - **Interfaz**. Se añadieron indicadores, tabla de siete columnas, formulario dinámico, edición, búsqueda, proveedor y cambio de estado. Se comprobó el inicio con javafx:run y se revisaron capturas de ambas vistas.
 - **Verificación**. Maven clean verify completó 9 pruebas sin fallos ni omisiones. ModeloTest contiene 2 pruebas de dominio. InventarioTest incluye 6 pruebas de configuración y JDBC, con H2 en modo MySQL, una de ellas con archivo temporal para cerrar todas las conexiones y reabrir. VistaTest ejecuta un flujo JavaFX con H2 que incluye alta, filtro, estado, eliminación cancelada y confirmada, y edición. Surefire mostró una advertencia de módulo JavaFX sin nombre. Para generar capturas de prueba en target usa `mvn "-Dcapturas=true" test`.
-- **MySQL real**. Se verificó la disponibilidad del controlador Connector/J. No se encontró mysqld, servicio asociado ni escucha local en 3306. Quedan pendientes la creación efectiva de barriostock_db y las pruebas de conexión, CRUD y reapertura en MySQL. Los resultados de H2 no acreditan esas comprobaciones.
+- **MySQL real**. Se instaló el servidor local, se verificaron el esquema, los permisos y TLS y se probaron los lanzadores, la carga inicial, el CRUD, los recargos y la persistencia tras el reinicio.
 
 Este repositorio local documenta un simulacro asistido. No se han publicado cambios ni simulado contribuciones de terceros. Las carpetas .tools y target y el archivo .env se excluyen de Git.
